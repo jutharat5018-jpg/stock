@@ -28,6 +28,14 @@ a{color:var(--brand)}
 .nav-btn.admin-only{display:none}
 .edit-badge{display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#ecfdf5;color:#166534;font-size:.78rem;font-weight:700;border:1px solid #bbf7d0}
 .edit-badge.show{display:inline-flex}
+.auth-email{font-size:.78rem;color:var(--muted);font-weight:650;padding:0 4px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync-chip.loading{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.login-error{display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--danger-bg);color:#991b1b;font-size:.82rem;font-weight:650;border:1px solid #fecaca}
+.login-error.show{display:block}
+.login-brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.login-brand .brand-mark{width:44px;height:44px;font-size:1.35rem}
+.login-brand h4{margin:0;font-size:1rem}
+.login-brand p{margin:0;font-size:.76rem;color:var(--muted)}
 .wrap{max-width:1320px;margin:auto;padding:24px 20px 60px}
 .page{display:none}.page.active{display:block}
 .hero{background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#7c3aed 100%);color:#fff;border-radius:24px;padding:28px;margin-bottom:20px;box-shadow:var(--shadow)}
@@ -202,6 +210,8 @@ table.admin-table tr:last-child td{border-bottom:0}
       <button class="nav-btn active" id="nav-stock" onclick="navigate('stock')">สต็อกสินค้า</button>
       <button class="nav-btn" id="nav-calendar" onclick="navigate('calendar')">ปฏิทินการผลิต</button>
       <button class="nav-btn admin-only" id="nav-admin" onclick="navigate('admin')">จัดการข้อมูล</button>
+      <button class="nav-btn" id="nav-login" onclick="openLoginModal()">🔒 เข้าสู่ระบบ</button>
+      <button class="nav-btn" id="nav-logout" onclick="doLogout()" style="display:none">ออกจากระบบ</button>
     </nav>
   </div>
 </header>
@@ -213,7 +223,7 @@ table.admin-table tr:last-child td{border-bottom:0}
       <p>ติดตามยอดคงเหลือแยกตามชาย หญิง เด็ก พร้อมรายละเอียดไซส์และสีของแต่ละแบบ ดูได้ทุกคน และมีปฏิทินติดตามขั้นตอนการผลิต</p>
       <div class="hero-meta">
         <span class="chip">อัปเดตล่าสุด: <span id="last-updated">—</span></span>
-        <span class="chip">ข้อมูลเก็บในเครื่องนี้ (localStorage)</span>
+        <span class="chip sync-chip loading" id="sync-chip">ข้อมูลกลาง • กำลังเชื่อมต่อ…</span>
       </div>
     </div>
 
@@ -250,7 +260,7 @@ table.admin-table tr:last-child td{border-bottom:0}
       <p>ดูตารางและขั้นตอนการผลิตเสื้อผ้าที่สั่งผลิต ตั้งแต่รับออเดอร์จนถึงจัดส่ง</p>
       <div class="hero-meta">
         <span class="chip">คลิกวันที่เพื่อดูรายละเอียด</span>
-        <span class="chip">ผู้ดูทั่วไปดูได้ แต่แก้ไขได้เฉพาะลิงก์ผู้จัดการ</span>
+        <span class="chip">ผู้ดูทั่วไปดูได้ แต่แก้ไขได้เฉพาะผู้จัดการที่เข้าสู่ระบบ</span>
       </div>
     </div>
 
@@ -287,11 +297,11 @@ table.admin-table tr:last-child td{border-bottom:0}
         <input type="file" id="import-file" accept="application/json,.json" style="display:none" onchange="importAll(event)">
         <button class="btn" onclick="document.getElementById('import-file').click()">นำเข้าข้อมูล</button>
         <button class="btn" onclick="exportAll()">ส่งออกข้อมูล</button>
-        <button class="btn" onclick="copyEditLink()">คัดลอกลิงก์แก้ไข</button>
-        <button class="btn danger" onclick="exitEditMode()">ออกจากโหมดแก้ไข</button>
+        <button class="btn" onclick="uploadLocalToCloud()">นำข้อมูลในเครื่องขึ้นระบบกลาง</button>
+        <button class="btn danger" onclick="doLogout()">ออกจากระบบ</button>
       </div>
       <div class="notice" id="edit-link-notice"></div>
-      <div class="hint" style="margin-top:10px">การนำเข้าจะทับข้อมูลสต็อกและออเดอร์ผลิตปัจจุบันในเครื่องนี้ (ระบบจะถามยืนยันก่อน)</div>
+      <div class="hint" style="margin-top:10px">ข้อมูลทั้งหมดถูกเก็บบนฐานข้อมูลกลาง (Firebase) ทุกคนที่เปิดเว็บจะเห็นข้อมูลชุดเดียวกันแบบเรียลไทม์ — การนำเข้าจะทับข้อมูลเดิม (ระบบจะถามยืนยันก่อน)</div>
     </div>
 
     <div class="admin-grid" style="margin-top:18px">
@@ -437,15 +447,56 @@ table.admin-table tr:last-child td{border-bottom:0}
   </div>
 </div>
 
+<!-- Login Modal -->
+<div class="mask" id="login-mask" onclick="if(event.target===this)closeLoginModal()">
+  <div class="modal" style="max-width:430px">
+    <div class="modal-head">
+      <h3>เข้าสู่ระบบผู้จัดการ</h3>
+      <button class="btn small" type="button" onclick="closeLoginModal()">ปิด</button>
+    </div>
+    <form onsubmit="doLogin(event)">
+      <div class="modal-body">
+        <div class="login-brand">
+          <span class="brand-mark">📦</span>
+          <div><h4>Stock &amp; Production</h4><p>สำหรับผู้จัดการร้าน (แก้ไขข้อมูล)</p></div>
+        </div>
+        <div class="login-error" id="login-error"></div>
+        <div class="field"><label for="login-email">อีเมล</label><input id="login-email" type="email" autocomplete="username" required placeholder="you@example.com"></div>
+        <div class="field" style="margin-bottom:0"><label for="login-password">รหัสผ่าน</label><input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••"></div>
+        <div class="hint">ผู้เยี่ยมชมทั่วไปดูข้อมูลได้โดยไม่ต้องเข้าสู่ระบบ</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" type="button" onclick="closeLoginModal()">ยกเลิก</button>
+        <button class="btn primary" type="submit" id="login-submit">เข้าสู่ระบบ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
 const STOCK_KEY = 'stock_apparel_v2';
 const PROD_KEY = 'stock_production_v1';
-const EDIT_KEY = 'stk_8f3b2c1a9d7e4f6a0b5c8d2e1f4a7b9c'; // เปลี่ยนเป็นรหัสที่เดายากของคุณก่อนใช้งานจริง
-const EDIT_SESSION = 'stock_edit_session_v1';
 const LOW_STOCK_THRESHOLD = 3;
 
+// === Firebase project config ===
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCYUyqqwJM3UaxzOczBEv2OeJdAqBjxfKw",
+  authDomain: "stock-clothing-deaba.firebaseapp.com",
+  projectId: "stock-clothing-deaba",
+  storageBucket: "stock-clothing-deaba.firebasestorage.app",
+  messagingSenderId: "890314926991",
+  appId: "1:890314926991:web:7f0e50a70853ea33e0b9fa"
+};
+
+let fbApp = null, auth = null, db = null;
+let currentUser = null;
+let cloudReady = false;
+let seedChecked = false;
 let items = [];
 let productions = [];
 let filterGender = 'all';
@@ -456,6 +507,18 @@ let toastTimer = null;
 let canEdit = false;
 let calDate = new Date();
 let selectedDate = toISODate(new Date());
+
+const FIREBASE_ON = typeof firebase !== 'undefined' && !!FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'PASTE_API_KEY';
+if (FIREBASE_ON) {
+  try {
+    fbApp = firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    if (db.enablePersistence) db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  } catch (e) {
+    console.error('Firebase init error', e);
+  }
+}
 
 function uid() { return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
 function toISODate(d) {
@@ -487,50 +550,89 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-function checkEditAccess() {
-  const params = new URLSearchParams(location.search);
-  const key = params.get('edit');
-  if (key && key === EDIT_KEY) {
-    sessionStorage.setItem(EDIT_SESSION, '1');
-    params.delete('edit');
-    const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
-    history.replaceState(null, '', newUrl);
-  }
-  canEdit = sessionStorage.getItem(EDIT_SESSION) === '1';
-  document.querySelectorAll('.admin-only').forEach(el => el.style.display = canEdit ? 'inline-flex' : 'none');
-  document.getElementById('edit-badge').classList.toggle('show', canEdit);
-  const editUrl = location.origin === 'null' ? location.pathname + '?edit=' + EDIT_KEY : location.origin + location.pathname + '?edit=' + EDIT_KEY;
+function setSyncChip(text, loading) {
+  const el = document.getElementById('sync-chip');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('loading', !!loading);
+}
+function updateAuthUI() {
+  const logged = !!currentUser;
+  canEdit = logged;
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = logged ? 'inline-flex' : 'none');
+  document.getElementById('edit-badge').classList.toggle('show', logged);
+  const loginBtn = document.getElementById('nav-login');
+  const logoutBtn = document.getElementById('nav-logout');
+  if (loginBtn) loginBtn.style.display = logged ? 'none' : 'inline-flex';
+  if (logoutBtn) logoutBtn.style.display = logged ? 'inline-flex' : 'none';
   const notice = document.getElementById('edit-link-notice');
   if (notice) {
-    notice.innerHTML = 'ลิงก์สำหรับแก้ไข (เก็บเป็นความลับ): <code id="edit-link-text"></code><div class="hint" style="margin-top:6px;color:#1e40af">คนที่มีลิงก์นี้เท่านั้นจะเข้าสู่โหมดแก้ไขในเบราว์เซอร์นี้ ควรเปลี่ยน <code>EDIT_KEY</code> ในไฟล์เป็นรหัสที่เดายากและอย่าแชร์ลิงก์. ระบบนี้เป็นการป้องกันระดับหน้าเว็บ (client-side) ไม่ใช่ล็อกอินหลังบ้าน; ถ้าต้องการความปลอดภัยสูงหรือข้อมูลร่วมกันข้ามเครื่องต้องมี backend.</div>';
-    notice.querySelector('#edit-link-text').textContent = editUrl;
+    if (logged) {
+      notice.innerHTML = 'เข้าสู่ระบบเป็น <strong>' + escapeHtml(currentUser.email || 'ผู้จัดการ') + '</strong> — ข้อมูลที่แก้ไขจะถูกบันทึกบนฐานข้อมูลกลางและทุกคนเห็นเหมือนกัน';
+    } else {
+      notice.innerHTML = 'คุณยังไม่ได้เข้าสู่ระบบ — เปิดดูข้อมูลได้ แต่การเพิ่ม/แก้ไขจะทำได้หลังเข้าสู่ระบบผู้จัดการเท่านั้น';
+    }
   }
 }
-function getEditLink() {
-  const base = location.href.split('?')[0].split('#')[0];
-  return base + '?edit=' + encodeURIComponent(EDIT_KEY);
+function openLoginModal() {
+  if (currentUser) { navigate('admin'); return; }
+  if (!FIREBASE_ON) { showToast('ยังเชื่อมต่อระบบล็อกอินไม่ได้'); return; }
+  const err = document.getElementById('login-error');
+  if (err) { err.classList.remove('show'); err.textContent = ''; }
+  document.getElementById('login-mask').classList.add('show');
+  setTimeout(() => document.getElementById('login-email').focus(), 60);
 }
-async function copyEditLink() {
-  const link = getEditLink();
+function closeLoginModal() { document.getElementById('login-mask').classList.remove('show'); }
+function loginError(msg) {
+  const el = document.getElementById('login-error');
+  if (!el) return showToast(msg);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+async function doLogin(e) {
+  e.preventDefault();
+  if (!auth) return loginError('ยังเชื่อมต่อระบบล็อกอินไม่ได้');
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const btn = document.getElementById('login-submit');
+  const err = document.getElementById('login-error');
+  if (err) err.classList.remove('show');
+  btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ…';
   try {
-    await navigator.clipboard.writeText(link);
-    showToast('คัดลอกลิงก์แก้ไขแล้ว');
-  } catch (e) {
-    prompt('คัดลอกลิงก์แก้ไขนี้:', link);
+    await auth.signInWithEmailAndPassword(email, password);
+    document.getElementById('login-password').value = '';
+    closeLoginModal();
+    showToast('เข้าสู่ระบบแล้ว');
+    navigate('admin');
+  } catch (error) {
+    const msgs = {
+      'auth/invalid-email': 'อีเมลไม่ถูกต้อง',
+      'auth/user-not-found': 'ไม่พบบัญชีผู้ใช้นี้',
+      'auth/wrong-password': 'รหัสผ่านไม่ถูกต้อง',
+      'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+      'auth/invalid-login-credentials': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+      'auth/too-many-requests': 'พยายามเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่',
+      'auth/network-request-failed': 'เชื่อมต่ออินเทอร์เน็ตไม่สำเร็จ'
+    };
+    loginError(msgs[error.code] || ('เข้าสู่ระบบไม่สำเร็จ: ' + (error.message || error.code || '')));
+  } finally {
+    btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ';
   }
 }
-function exitEditMode() {
-  if (!confirm('ออกจากโหมดแก้ไขบนเบราว์เซอร์นี้?')) return;
-  sessionStorage.removeItem(EDIT_SESSION);
-  canEdit = false;
-  document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
-  document.getElementById('edit-badge').classList.remove('show');
-  navigate('stock');
-  showToast('ออกจากโหมดแก้ไขแล้ว');
+async function doLogout() {
+  if (!auth || !currentUser) return;
+  if (!confirm('ออกจากระบบผู้จัดการ?')) return;
+  try {
+    await auth.signOut();
+    navigate('stock');
+    showToast('ออกจากระบบแล้ว');
+  } catch (e) {
+    showToast('ออกจากระบบไม่สำเร็จ');
+  }
 }
 
 function navigate(page) {
-  if (page === 'admin' && !canEdit) { showToast('หน้านี้สำหรับผู้มีลิงก์แก้ไขเท่านั้น'); page = 'stock'; }
+  if (page === 'admin' && !canEdit) { showToast('กรุณาเข้าสู่ระบบผู้จัดการก่อน'); page = 'stock'; }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const target = document.getElementById('page-' + page) ? page : 'stock';
   document.getElementById('page-' + target).classList.add('active');
@@ -699,7 +801,11 @@ function render() {
   renderStock();
   renderAdminStock();
   renderAdminProd();
-  document.getElementById('last-updated').textContent = new Date().toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
+  const stamps = [...items, ...productions]
+    .map(x => new Date(x.updatedAt).getTime())
+    .filter(t => !isNaN(t));
+  const latest = stamps.length ? new Date(Math.max(...stamps)) : new Date();
+  document.getElementById('last-updated').textContent = latest.toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
 }
 function renderStats() {
   const total = items.reduce((s, it) => s + itemTotal(it), 0);
@@ -715,6 +821,11 @@ function renderStats() {
 }
 function renderStock() {
   const container = document.getElementById('stock-content');
+  if (FIREBASE_ON && !cloudReady) {
+    container.innerHTML = '<div class="grid"><div class="empty"><strong>กำลังโหลดข้อมูล…</strong>กำลังเชื่อมต่อฐานข้อมูลกลาง</div></div>';
+    document.getElementById('summary-bar').textContent = '';
+    return;
+  }
   const filtered = getFiltered();
   container.innerHTML = '';
   const groups = [{gender:'ชาย',label:'กลุ่มชาย'},{gender:'หญิง',label:'กลุ่มหญิง'},{gender:'เด็ก',label:'กลุ่มเด็ก'}];
@@ -907,7 +1018,7 @@ function handleStockImage(input) {
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const max = 900;
+      const max = 700;
       let w = img.width || max;
       let h = img.height || max;
       const scale = Math.min(1, max / Math.max(w, h));
@@ -920,7 +1031,11 @@ function handleStockImage(input) {
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
-      const data = canvas.toDataURL('image/jpeg', 0.82);
+      const data = canvas.toDataURL('image/jpeg', 0.7);
+      if (data.length > 700000) {
+        input.value = '';
+        return showToast('รูปใหญ่เกินไปหลังบีบอัด กรุณาใช้รูปอื่นหรือใส่ลิงก์รูป');
+      }
       document.getElementById('s-image-data').value = data;
       document.getElementById('s-image-url').value = '';
       setStockImagePreview(data);
@@ -933,7 +1048,7 @@ function handleStockImage(input) {
   };
   reader.readAsDataURL(file);
 }
-function saveStock(e) {
+async function saveStock(e) {
   e.preventDefault();
   if (!canEdit) return;
   const name = document.getElementById('s-name').value.trim();
@@ -945,24 +1060,46 @@ function saveStock(e) {
   if (!name) return showToast('กรุณากรอกชื่อสินค้า');
   if (!color) return showToast('กรุณากรอกสี');
   if (!sizes.length) return showToast('กรุณาเพิ่มไซส์อย่างน้อย 1 รายการ');
+  const wasEditing = !!editingStockId;
+  const id = editingStockId || (db ? db.collection('stock').doc().id : uid());
   const payload = {name, color, gender, category, image, sizes, updatedAt: new Date().toISOString()};
-  if (editingStockId) {
-    const idx = items.findIndex(x => x.id === editingStockId);
-    if (idx >= 0) items[idx] = {...items[idx], ...payload};
-    showToast('อัปเดตสินค้าแล้ว');
-  } else {
-    items.push({id: uid(), ...payload});
-    showToast('เพิ่มสินค้าแล้ว');
+  try {
+    if (db) {
+      await db.collection('stock').doc(id).set(payload);
+    } else {
+      if (wasEditing) {
+        const idx = items.findIndex(x => x.id === id);
+        if (idx >= 0) items[idx] = {...items[idx], ...payload};
+      } else {
+        items.push({id, ...payload});
+      }
+      saveStockData();
+      render();
+    }
+    closeStockModal();
+    showToast(wasEditing ? 'อัปเดตสินค้าแล้ว' : 'เพิ่มสินค้าแล้ว');
+  } catch (err) {
+    console.error(err);
+    showToast('บันทึกไม่สำเร็จ: ' + (err.message || ''));
   }
-  try { saveStockData(); } catch (e) { return; }
-  closeStockModal(); render();
 }
-function deleteStock(id) {
+async function deleteStock(id) {
   if (!canEdit) return;
   const it = items.find(x => x.id === id);
   if (!it || !confirm(`ลบสินค้า "${it.name}" สี ${it.color}?`)) return;
-  items = items.filter(x => x.id !== id);
-  saveStockData(); render(); showToast('ลบสินค้าแล้ว');
+  try {
+    if (db) {
+      await db.collection('stock').doc(id).delete();
+    } else {
+      items = items.filter(x => x.id !== id);
+      saveStockData();
+      render();
+    }
+    showToast('ลบสินค้าแล้ว');
+  } catch (err) {
+    console.error(err);
+    showToast('ลบไม่สำเร็จ: ' + (err.message || ''));
+  }
 }
 
 // Production
@@ -1055,7 +1192,7 @@ function collectSteps() {
   });
   return out;
 }
-function saveProd(e) {
+async function saveProd(e) {
   e.preventDefault();
   if (!canEdit) return;
   const product = document.getElementById('p-product').value.trim();
@@ -1064,6 +1201,8 @@ function saveProd(e) {
   if (!dueDate) return showToast('กรุณาระบุกำหนดส่ง');
   const steps = collectSteps();
   if (!steps.length) return showToast('กรุณาเพิ่มขั้นตอนอย่างน้อย 1 รายการ');
+  const wasEditing = !!editingProdId;
+  const id = editingProdId || (db ? db.collection('orders').doc().id : uid());
   const payload = {
     product,
     color: document.getElementById('p-color').value.trim(),
@@ -1076,22 +1215,45 @@ function saveProd(e) {
     steps,
     updatedAt: new Date().toISOString()
   };
-  if (editingProdId) {
-    const idx = productions.findIndex(x => x.id === editingProdId);
-    if (idx >= 0) productions[idx] = {...productions[idx], ...payload};
-    showToast('อัปเดตออเดอร์ผลิตแล้ว');
-  } else {
-    productions.push({id: uid(), ...payload});
-    showToast('เพิ่มออเดอร์ผลิตแล้ว');
+  try {
+    if (db) {
+      await db.collection('orders').doc(id).set(payload);
+    } else {
+      if (wasEditing) {
+        const idx = productions.findIndex(x => x.id === id);
+        if (idx >= 0) productions[idx] = {...productions[idx], ...payload};
+      } else {
+        productions.push({id, ...payload});
+      }
+      saveProdData();
+      render();
+      renderCalendar();
+    }
+    closeProdModal();
+    showToast(wasEditing ? 'อัปเดตออเดอร์ผลิตแล้ว' : 'เพิ่มออเดอร์ผลิตแล้ว');
+  } catch (err) {
+    console.error(err);
+    showToast('บันทึกออเดอร์ไม่สำเร็จ: ' + (err.message || ''));
   }
-  saveProdData(); closeProdModal(); render(); renderCalendar();
 }
-function deleteProd(id) {
+async function deleteProd(id) {
   if (!canEdit) return;
   const p = productions.find(x => x.id === id);
   if (!p || !confirm(`ลบออเดอร์ผลิต "${p.product}"?`)) return;
-  productions = productions.filter(x => x.id !== id);
-  saveProdData(); render(); renderCalendar(); showToast('ลบออเดอร์แล้ว');
+  try {
+    if (db) {
+      await db.collection('orders').doc(id).delete();
+    } else {
+      productions = productions.filter(x => x.id !== id);
+      saveProdData();
+      render();
+      renderCalendar();
+    }
+    showToast('ลบออเดอร์แล้ว');
+  } catch (err) {
+    console.error(err);
+    showToast('ลบออเดอร์ไม่สำเร็จ: ' + (err.message || ''));
+  }
 }
 
 // Calendar
@@ -1205,27 +1367,110 @@ function renderDayDetail() {
   });
 }
 
+// Cloud sync helpers
+function readLocalData() {
+  let localItems = [], localProds = [];
+  try {
+    const raw = localStorage.getItem(STOCK_KEY);
+    const arr = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(arr)) localItems = arr.map(normalizeStock).filter(Boolean);
+  } catch (e) {}
+  try {
+    const raw = localStorage.getItem(PROD_KEY);
+    const arr = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(arr)) localProds = arr.map(normalizeProd).filter(Boolean);
+  } catch (e) {}
+  return { localItems, localProds };
+}
+async function replaceCloudData(newItems, newProds) {
+  if (!db) throw new Error('ยังไม่ได้เชื่อมต่อฐานข้อมูลกลาง');
+  const deletes = [];
+  const stockSnap = await db.collection('stock').get();
+  stockSnap.forEach(d => deletes.push(d.ref));
+  const orderSnap = await db.collection('orders').get();
+  orderSnap.forEach(d => deletes.push(d.ref));
+  for (let i = 0; i < deletes.length; i += 450) {
+    const batch = db.batch();
+    deletes.slice(i, i + 450).forEach(ref => batch.delete(ref));
+    await batch.commit();
+  }
+  const writes = [];
+  newItems.forEach(it => {
+    const data = {...it};
+    const id = String(data.id || db.collection('stock').doc().id);
+    delete data.id;
+    writes.push({ ref: db.collection('stock').doc(id), data });
+  });
+  newProds.forEach(p => {
+    const data = {...p};
+    const id = String(data.id || db.collection('orders').doc().id);
+    delete data.id;
+    writes.push({ ref: db.collection('orders').doc(id), data });
+  });
+  for (let i = 0; i < writes.length; i += 450) {
+    const batch = db.batch();
+    writes.slice(i, i + 450).forEach(w => batch.set(w.ref, w.data));
+    await batch.commit();
+  }
+}
+async function maybeSeedCloud() {
+  if (!db || !currentUser || seedChecked) return;
+  seedChecked = true;
+  try {
+    const stockSnap = await db.collection('stock').limit(1).get();
+    const orderSnap = await db.collection('orders').limit(1).get();
+    if (!stockSnap.empty || !orderSnap.empty) return;
+    const { localItems, localProds } = readLocalData();
+    const seedItems = localItems.length ? localItems : seedStock();
+    const seedProds = localProds.length ? localProds : seedProductions();
+    if (!seedItems.length && !seedProds.length) return;
+    await replaceCloudData(seedItems, seedProds);
+    showToast('เริ่มต้นข้อมูลบนระบบกลางแล้ว');
+  } catch (e) {
+    console.error('seed failed', e);
+  }
+}
+async function uploadLocalToCloud() {
+  if (!canEdit) return showToast('กรุณาเข้าสู่ระบบก่อน');
+  if (!db) return showToast('ยังไม่ได้เชื่อมต่อฐานข้อมูลกลาง');
+  const { localItems, localProds } = readLocalData();
+  if (!localItems.length && !localProds.length) return showToast('ไม่พบข้อมูลในเครื่องนี้');
+  if (!confirm(`พบข้อมูลในเครื่องนี้ ${localItems.length} รายการ และ ${localProds.length} ออเดอร์\n\nนำขึ้นระบบกลางและแทนที่ข้อมูลปัจจุบันของทุกคนหรือไม่?`)) return;
+  try {
+    await replaceCloudData(localItems, localProds);
+    showToast('นำข้อมูลขึ้นระบบกลางแล้ว');
+  } catch (e) {
+    console.error(e);
+    showToast('นำข้อมูลขึ้นระบบกลางไม่สำเร็จ: ' + (e.message || ''));
+  }
+}
+
 // Import / Export
-function importAll(e) {
+async function importAll(e) {
   if (!canEdit) return;
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     try {
       const raw = JSON.parse(String(reader.result || ''));
       const stockRaw = Array.isArray(raw) ? raw : (Array.isArray(raw.stock) ? raw.stock : null);
       const prodRaw = Array.isArray(raw) ? [] : (Array.isArray(raw.productions) ? raw.productions : []);
       if (!stockRaw) throw new Error('ไม่พบข้อมูล stock ในไฟล์');
-      if (!confirm('นำเข้าข้อมูลนี้และแทนที่ข้อมูลปัจจุบันในเครื่องนี้ใช่ไหม?')) return;
+      if (!confirm('นำเข้าข้อมูลนี้และแทนที่ข้อมูลปัจจุบัน' + (db ? 'บนระบบกลาง (ทุกคนเห็นเหมือนกัน)' : 'ในเครื่องนี้') + ' ใช่ไหม?')) return;
       items = stockRaw.map(normalizeStock).filter(Boolean);
       productions = prodRaw.map(normalizeProd).filter(Boolean);
-      saveStockData();
-      saveProdData();
-      render();
-      renderCalendar();
-      showToast('นำเข้าข้อมูลแล้ว');
+      if (db) {
+        await replaceCloudData(items, productions);
+        showToast('นำเข้าข้อมูลขึ้นระบบกลางแล้ว');
+      } else {
+        saveStockData();
+        saveProdData();
+        render();
+        renderCalendar();
+        showToast('นำเข้าข้อมูลแล้ว');
+      }
     } catch (err) {
       console.error(err);
       showToast('นำเข้าไม่สำเร็จ: ' + (err.message || 'ไฟล์ไม่ถูกต้อง'));
@@ -1242,13 +1487,50 @@ function exportAll() {
   showToast('ส่งออกข้อมูลแล้ว');
 }
 
+function initFirebase() {
+  if (!FIREBASE_ON || !db) {
+    items = loadStock();
+    productions = loadProductions();
+    setSyncChip('ออฟไลน์ • ใช้ข้อมูลในเครื่องนี้', true);
+    render();
+    renderCalendar();
+    return;
+  }
+  setSyncChip('ข้อมูลกลาง • กำลังโหลด…', true);
+  auth.onAuthStateChanged(user => {
+    currentUser = user || null;
+    updateAuthUI();
+    if (user) maybeSeedCloud();
+    render();
+  });
+  db.collection('stock').onSnapshot(snap => {
+    items = snap.docs.map(d => normalizeStock({ id: d.id, ...d.data() })).filter(Boolean);
+    cloudReady = true;
+    setSyncChip('ข้อมูลกลางแบบเรียลไทม์ • ซิงก์แล้ว', false);
+    render();
+    renderCalendar();
+  }, err => {
+    console.error('stock snapshot', err);
+    cloudReady = true;
+    setSyncChip('เชื่อมต่อข้อมูลกลางไม่สำเร็จ', true);
+    showToast('อ่านข้อมูลกลางไม่ได้: ' + (err.message || err.code || ''));
+    render();
+  });
+  db.collection('orders').onSnapshot(snap => {
+    productions = snap.docs.map(d => normalizeProd({ id: d.id, ...d.data() })).filter(Boolean);
+    renderAdminProd();
+    renderCalendar();
+  }, err => {
+    console.error('orders snapshot', err);
+    showToast('อ่านออเดอร์ผลิตไม่ได้: ' + (err.message || err.code || ''));
+  });
+  if (new URLSearchParams(location.search).has('edit')) openLoginModal();
+}
+
 function init() {
-  checkEditAccess();
-  items = loadStock();
-  productions = loadProductions();
   selectedDate = toISODate(new Date());
-  render();
-  renderCalendar();
+  updateAuthUI();
+  initFirebase();
   // If hash indicates calendar
   if (location.hash === '#calendar') navigate('calendar');
 }
