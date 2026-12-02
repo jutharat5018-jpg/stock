@@ -1163,7 +1163,7 @@ function renderCalendar() {
 
 function renderDayDetail() {
   const d = parseISODate(selectedDate);
-  document.getElementById('day-title').textContent = d ? d.toLocaleDateString('th-TH', {weekday:'long', dateStyle:'long'}) : 'รายละเอียดวันที่เลือก';
+  document.getElementById('day-title').textContent = d ? d.toLocaleDateString('th-TH', {weekday:'long', year:'numeric', month:'long', day:'numeric'}) : 'รายละเอียดวันที่เลือก';
   const events = eventsForDate(selectedDate);
   const relatedProdIds = new Set(events.map(e => e.prod.id));
   // also include productions active around this date (between order and due)
