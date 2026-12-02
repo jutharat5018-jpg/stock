@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบสต็อกและปฏิทินการผลิต</title>
+<style>
+:root{
+  --bg:#f5f7fb;--card:#fff;--ink:#182230;--muted:#64748b;--line:#e2e8f0;
+  --brand:#2563eb;--brand-dark:#1d4ed8;--brand-soft:#dbeafe;
+  --ok:#16a34a;--ok-bg:#dcfce7;--warn:#d97706;--warn-bg:#fef3c7;--danger:#dc2626;--danger-bg:#fee2e2;
+  --purple:#7c3aed;--purple-bg:#ede9fe;--teal:#0d9488;--teal-bg:#ccfbf1;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --radius:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:var(--brand)}
+.topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1320px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.12rem;color:var(--ink);text-decoration:none}
+.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#7c3aed);display:grid;place-items:center;color:#fff;font-size:1.2rem;box-shadow:var(--shadow)}
+.nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.nav-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#334155;font-weight:650;font-size:.88rem}
+.nav-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nav-btn.admin-only{display:none}
+.edit-badge{display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#ecfdf5;color:#166534;font-size:.78rem;font-weight:700;border:1px solid #bbf7d0}
+.edit-badge.show{display:inline-flex}
+.wrap{max-width:1320px;margin:auto;padding:24px 20px 60px}
+.page{display:none}.page.active{display:block}
+.hero{background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#7c3aed 100%);color:#fff;border-radius:24px;padding:28px;margin-bottom:20px;box-shadow:var(--shadow)}
+.hero h1{margin:0 0 6px;font-size:1.85rem;letter-spacing:-.02em}
+.hero p{margin:0;color:#dbeafe;max-width:760px}
+.hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:7px 12px;border-radius:999px;font-size:.8rem}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.stat .label{font-size:.78rem;color:var(--muted);font-weight:650}
+.stat .value{font-size:1.7rem;font-weight:800;line-height:1.15;margin-top:4px}
+.stat.total .value{color:var(--brand)}
+.stat.warn .value{color:var(--warn)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.search{flex:1;min-width:220px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
+.search:focus,.field input:focus,.field select:focus,.field textarea:focus,.size-row input:focus,.step-row input:focus,.step-row select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filter{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#475569;font-size:.84rem;font-weight:650}
+.filter.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.section-title{display:flex;align-items:center;gap:10px;margin:22px 0 12px;font-size:1rem;font-weight:750;color:#334155}
+.section-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.card-head{padding:16px 16px 12px;display:flex;gap:12px;align-items:flex-start}
+.card-icon{width:46px;height:46px;border-radius:14px;background:#eff6ff;display:grid;place-items:center;font-size:1.4rem;flex:0 0 auto}
+.card-title{min-width:0;flex:1}
+.card-title h3{margin:0;font-size:1.02rem;line-height:1.35;word-break:break-word}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#f1f5f9;color:#475569}
+.tag.gender-men{background:#dbeafe;color:#1d4ed8}
+.tag.gender-women{background:#fce7f3;color:#be185d}
+.tag.gender-kids{background:#dcfce7;color:#166534}
+.tag.cat{background:#ede9fe;color:#6d28d9}
+.card-total{margin-left:auto;text-align:right;flex:0 0 auto}
+.card-total .num{font-size:1.45rem;font-weight:800;color:var(--brand);line-height:1}
+.card-total .lbl{font-size:.72rem;color:var(--muted);font-weight:650}
+.card-body{padding:0 16px 16px;flex:1;display:flex;flex-direction:column}
+.size-table{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:2px}
+.size-table th,.size-table td{padding:8px 6px;border-bottom:1px solid #edf2f7;text-align:left}
+.size-table th{color:var(--muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.size-table tr:last-child td{border-bottom:0}
+.size-table td.qty{text-align:right;font-weight:750;width:70px}
+.size-table td.status{width:90px;text-align:right}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:.7rem;font-weight:750;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:#166534}
+.badge.low{background:var(--warn-bg);color:#92400e}
+.badge.out{background:var(--danger-bg);color:#991b1b}
+.badge.info{background:var(--brand-soft);color:#1d4ed8}
+.badge.done{background:var(--teal-bg);color:#0f766e}
+.card-foot{padding:12px 16px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--muted);font-size:.78rem}
+.empty{grid-column:1/-1;padding:48px 20px;text-align:center;background:#fff;border:1px dashed var(--line);border-radius:18px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.panel-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.panel-head h2{margin:0;font-size:1.25rem}
+.spacer{margin-left:auto}
+.btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#334155;font-weight:650;font-size:.85rem}
+.btn:hover{background:#f8fafc}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn.primary:hover{background:var(--brand-dark)}
+.btn.danger{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+.btn.small{padding:6px 10px;font-size:.78rem;border-radius:8px}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
+table.admin-table{width:100%;border-collapse:collapse;min-width:980px;font-size:.85rem}
+table.admin-table th,table.admin-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.admin-table th{background:#f8fafc;color:#64748b;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+table.admin-table tr:last-child td{border-bottom:0}
+.size-chips{display:flex;gap:5px;flex-wrap:wrap}
+.size-chip{background:#f1f5f9;color:#334155;padding:3px 8px;border-radius:999px;font-size:.74rem;font-weight:650;white-space:nowrap}
+.size-chip.zero{color:#94a3b8;background:#f8fafc}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.82rem;font-weight:700;color:#374151;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none}
+.field textarea{min-height:72px;resize:vertical}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.hint{font-size:.76rem;color:var(--muted);margin-top:6px}
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+.mask.show{display:flex}
+.modal{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.2)}
+.modal-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:#fff;z-index:2}
+.modal-head h3{margin:0;font-size:1.12rem}
+.modal-body{padding:20px}
+.modal-foot{padding:16px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:#fff}
+.editor-box{border:1px solid var(--line);border-radius:14px;padding:14px;background:#f8fafc}
+.editor-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.editor-head .title{font-size:.84rem;font-weight:750;color:#334155}
+.rows{display:flex;flex-direction:column;gap:8px}
+.size-row{display:grid;grid-template-columns:1fr 140px 42px;gap:8px;align-items:center}
+.step-row{display:grid;grid-template-columns:1.2fr 150px 90px 42px;gap:8px;align-items:center}
+.size-row input,.step-row input,.step-row select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none}
+.icon-btn{width:42px;height:42px;border-radius:10px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-size:1rem;line-height:1}
+.icon-btn:hover{background:#ffe4e6}
+.quick-sizes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.quick-size{padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:.75rem;font-weight:650;color:#475569}
+.summary-bar{margin-top:18px;padding:14px 16px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:14px;font-size:.9rem;font-weight:650;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.summary-bar strong{font-size:1.05rem}
+
+/* Calendar */
+.cal-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+.cal-panel,.day-panel{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.cal-panel{padding:18px}
+.day-panel{padding:18px;align-self:start;position:sticky;top:88px}
+.cal-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.cal-head h2{margin:0;font-size:1.25rem}
+.cal-month{font-size:1.1rem;font-weight:800;min-width:180px;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-dow{padding:8px 4px;text-align:center;font-size:.74rem;font-weight:750;color:var(--muted)}
+.cal-cell{min-height:96px;border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:4px;transition:.15s}
+.cal-cell:hover{border-color:#93c5fd;background:#f8fafc}
+.cal-cell.other{background:#f8fafc;color:#94a3b8}
+.cal-cell.today{border-color:#93c5fd;background:#eff6ff}
+.cal-cell.selected{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.cal-daynum{font-size:.84rem;font-weight:750}
+.cal-dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.cal-dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.cal-dot.done{background:var(--teal)}
+.cal-dot.late{background:var(--danger)}
+.cal-more{font-size:.68rem;color:var(--muted);font-weight:700}
+.day-panel h3{margin:0 0 4px;font-size:1.05rem}
+.day-panel .sub{color:var(--muted);font-size:.84rem;margin-bottom:14px}
+.prod-list{display:flex;flex-direction:column;gap:12px}
+.prod-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fcfdff}
+.prod-card h4{margin:0;font-size:.95rem}
+.prod-meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;color:var(--muted);font-size:.76rem}
+.prod-meta span{background:#f1f5f9;padding:2px 8px;border-radius:999px}
+.progress{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0}
+.progress > span{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#0d9488)}
+.step-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.step-item{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;padding:6px 0;border-bottom:1px dashed #edf2f7}
+.step-item:last-child{border-bottom:0;padding-bottom:0}
+.step-mark{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;flex:0 0 auto;margin-top:1px}
+.step-mark.done{background:var(--ok-bg);color:#166534}
+.step-mark.todo{background:#e2e8f0;color:#64748b}
+.step-mark.active{background:var(--brand-soft);color:#1d4ed8}
+.step-info{flex:1;min-width:0}
+.step-info .name{font-weight:650}
+.step-info .date{color:var(--muted);font-size:.74rem}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:.76rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+.admin-grid{display:grid;grid-template-columns:1fr;gap:18px}
+.notice{padding:12px 14px;border-radius:12px;background:#eff6ff;color:#1e40af;font-size:.84rem;border:1px solid #bfdbfe}
+.notice code{background:rgba(255,255,255,.7);padding:1px 5px;border-radius:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,18px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:999px;font-size:.86rem;font-weight:650;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1100px){.cal-layout{grid-template-columns:1fr}.day-panel{position:static}}
+@media (max-width:980px){.stats{grid-template-columns:repeat(3,1fr)}.field-row-3{grid-template-columns:1fr 1fr}}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:1.5rem}.field-row,.field-row-3{grid-template-columns:1fr}.size-row{grid-template-columns:1fr 110px 42px}.step-row{grid-template-columns:1fr 1fr;grid-template-areas:"name name" "date done" "del del"}.step-row .step-name{grid-area:name}.step-row .step-date{grid-area:date}.step-row .step-done{grid-area:done}.step-row .icon-btn{grid-area:del;width:100%}.wrap{padding:18px 12px 50px}.topbar-inner{padding:12px}.grid{grid-template-columns:1fr}.cal-cell{min-height:74px;padding:6px}}
+@media (max-width:520px){.stats{grid-template-columns:1fr 1fr}.cal-daynum{font-size:.78rem}.cal-cell{min-height:64px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" onclick="navigate('stock');return false;">
+      <span class="brand-mark">📦</span>
+      <span>Stock & Production</span>
+    </a>
+    <span class="edit-badge" id="edit-badge">โหมดแก้ไข</span>
+    <nav class="nav">
+      <button class="nav-btn active" id="nav-stock" onclick="navigate('stock')">สต็อกสินค้า</button>
+      <button class="nav-btn" id="nav-calendar" onclick="navigate('calendar')">ปฏิทินการผลิต</button>
+      <button class="nav-btn admin-only" id="nav-admin" onclick="navigate('admin')">จัดการข้อมูล</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="page active" id="page-stock">
+    <div class="hero">
+      <h1>ระบบสต็อกเสื้อผ้าและกางเกง</h1>
+      <p>ติดตามยอดคงเหลือแยกตามชาย หญิง เด็ก พร้อมรายละเอียดไซส์และสีของแต่ละแบบ ดูได้ทุกคน และมีปฏิทินติดตามขั้นตอนการผลิต</p>
+      <div class="hero-meta">
+        <span class="chip">อัปเดตล่าสุด: <span id="last-updated">—</span></span>
+        <span class="chip">ข้อมูลเก็บในเครื่องนี้ (localStorage)</span>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="label">รายการสินค้า</div><div class="value" id="stat-items">0</div></div>
+      <div class="stat total"><div class="label">ยอดรวมทั้งหมด</div><div class="value" id="stat-total">0</div></div>
+      <div class="stat"><div class="label">เสื้อผ้า (ชิ้น)</div><div class="value" id="stat-shirts">0</div></div>
+      <div class="stat"><div class="label">กางเกง (ชิ้น)</div><div class="value" id="stat-pants">0</div></div>
+      <div class="stat warn"><div class="label">ไซส์ใกล้หมด / หมด</div><div class="value" id="stat-alert">0</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input class="search" id="search" placeholder="ค้นหาชื่อสินค้า, สี, ไซส์..." oninput="render()">
+      <div class="filters">
+        <button class="filter active" data-gender="all" onclick="setGender('all')">ทั้งหมด</button>
+        <button class="filter" data-gender="ชาย" onclick="setGender('ชาย')">ชาย</button>
+        <button class="filter" data-gender="หญิง" onclick="setGender('หญิง')">หญิง</button>
+        <button class="filter" data-gender="เด็ก" onclick="setGender('เด็ก')">เด็ก</button>
+      </div>
+      <div class="filters">
+        <button class="filter active" data-cat="all" onclick="setCategory('all')">ทุกประเภท</button>
+        <button class="filter" data-cat="เสื้อผ้า" onclick="setCategory('เสื้อผ้า')">เสื้อผ้า</button>
+        <button class="filter" data-cat="กางเกง" onclick="setCategory('กางเกง')">กางเกง</button>
+      </div>
+    </div>
+
+    <div id="stock-content"></div>
+    <div class="summary-bar" id="summary-bar"></div>
+  </section>
+
+  <section class="page" id="page-calendar">
+    <div class="hero" style="background:linear-gradient(135deg,#0f766e 0%,#2563eb 60%,#7c3aed 100%)">
+      <h1>ปฏิทินขั้นตอนการผลิต</h1>
+      <p>ดูตารางและขั้นตอนการผลิตเสื้อผ้าที่สั่งผลิต ตั้งแต่รับออเดอร์จนถึงจัดส่ง</p>
+      <div class="hero-meta">
+        <span class="chip">คลิกวันที่เพื่อดูรายละเอียด</span>
+        <span class="chip">ผู้ดูทั่วไปดูได้ แต่แก้ไขได้เฉพาะลิงก์ผู้จัดการ</span>
+      </div>
+    </div>
+
+    <div class="cal-layout">
+      <div class="cal-panel">
+        <div class="cal-head">
+          <button class="btn small" onclick="changeMonth(-1)">‹ เดือนก่อน</button>
+          <div class="cal-month" id="cal-month-label"></div>
+          <button class="btn small" onclick="changeMonth(1)">เดือนถัดไป ›</button>
+          <div class="spacer"></div>
+          <button class="btn small" onclick="goToday()">วันนี้</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="legend">
+          <span><i style="background:var(--brand)"></i>มีกำหนดผลิต</span>
+          <span><i style="background:var(--teal)"></i>ขั้นตอนเสร็จสิ้น</span>
+          <span><i style="background:var(--danger)"></i>เลยกำหนดส่ง</span>
+        </div>
+      </div>
+
+      <div class="day-panel">
+        <h3 id="day-title">รายละเอียดวันที่เลือก</h3>
+        <div class="sub" id="day-sub">เลือกวันที่จากปฏิทิน</div>
+        <div class="prod-list" id="day-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-admin">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>จัดการข้อมูล</h2>
+        <div class="spacer"></div>
+        <input type="file" id="import-file" accept="application/json,.json" style="display:none" onchange="importAll(event)">
+        <button class="btn" onclick="document.getElementById('import-file').click()">นำเข้าข้อมูล</button>
+        <button class="btn" onclick="exportAll()">ส่งออกข้อมูล</button>
+        <button class="btn" onclick="copyEditLink()">คัดลอกลิงก์แก้ไข</button>
+        <button class="btn danger" onclick="exitEditMode()">ออกจากโหมดแก้ไข</button>
+      </div>
+      <div class="notice" id="edit-link-notice"></div>
+      <div class="hint" style="margin-top:10px">การนำเข้าจะทับข้อมูลสต็อกและออเดอร์ผลิตปัจจุบันในเครื่องนี้ (ระบบจะถามยืนยันก่อน)</div>
+    </div>
+
+    <div class="admin-grid" style="margin-top:18px">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>สต็อกสินค้า</h2>
+          <div class="spacer"></div>
+          <button class="btn primary" onclick="openStockModal()">+ เพิ่มสินค้า</button>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>สินค้า</th><th>กลุ่ม</th><th>ประเภท</th><th>สี</th><th>ไซส์ / จำนวน</th><th>รวม</th><th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-stock-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>ออเดอร์การผลิต</h2>
+          <div class="spacer"></div>
+          <button class="btn primary" onclick="openProdModal()">+ เพิ่มออเดอร์ผลิต</button>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>ออเดอร์</th><th>กลุ่ม/ประเภท</th><th>จำนวน</th><th>กำหนดส่ง</th><th>ความคืบหน้า</th><th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-prod-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Stock Modal -->
+<div class="mask" id="stock-mask" onclick="if(event.target===this)closeStockModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="stock-modal-title">เพิ่มสินค้า</h3>
+      <button class="btn small" type="button" onclick="closeStockModal()">ปิด</button>
+    </div>
+    <form onsubmit="saveStock(event)">
+      <div class="modal-body">
+        <div class="field-row">
+          <div class="field"><label for="s-name">ชื่อสินค้า / แบบ *</label><input id="s-name" required placeholder="เช่น เสื้อยืดคอกลม"></div>
+          <div class="field"><label for="s-color">สี *</label><input id="s-color" required placeholder="เช่น ดำ, ขาว"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="s-gender">กลุ่ม *</label>
+            <select id="s-gender"><option value="ชาย">ชาย</option><option value="หญิง">หญิง</option><option value="เด็ก">เด็ก</option></select>
+          </div>
+          <div class="field"><label for="s-category">ประเภท *</label>
+            <select id="s-category"><option value="เสื้อผ้า">เสื้อผ้า</option><option value="กางเกง">กางเกง</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>ไซส์และจำนวน *</label>
+          <div class="editor-box">
+            <div class="editor-head"><span class="title">รายการไซส์</span><div class="spacer"></div><button class="btn small" type="button" onclick="addSizeRow()">+ เพิ่มไซส์</button></div>
+            <div class="rows" id="size-rows"></div>
+            <div class="quick-sizes">
+              <span class="hint" style="margin:0;align-self:center">เพิ่มด่วน:</span>
+              <button type="button" class="quick-size" onclick="addPresetSizes(['S','M','L','XL'])">S-XL</button>
+              <button type="button" class="quick-size" onclick="addPresetSizes(['S','M','L','XL','2XL'])">S-2XL</button>
+              <button type="button" class="quick-size" onclick="addPresetSizes(['28','30','32','34','36'])">28-36</button>
+              <button type="button" class="quick-size" onclick="addPresetSizes(['Free Size'])">Free Size</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" type="button" onclick="closeStockModal()">ยกเลิก</button>
+        <button class="btn primary" type="submit">บันทึก</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Production Modal -->
+<div class="mask" id="prod-mask" onclick="if(event.target===this)closeProdModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="prod-modal-title">เพิ่มออเดอร์ผลิต</h3>
+      <button class="btn small" type="button" onclick="closeProdModal()">ปิด</button>
+    </div>
+    <form onsubmit="saveProd(event)">
+      <div class="modal-body">
+        <div class="field-row">
+          <div class="field"><label for="p-product">ชื่อสินค้า/แบบ *</label><input id="p-product" required placeholder="เช่น เสื้อโปโลทีม"></div>
+          <div class="field"><label for="p-color">สี</label><input id="p-color" placeholder="เช่น น้ำเงิน"></div>
+        </div>
+        <div class="field-row-3">
+          <div class="field"><label for="p-gender">กลุ่ม</label><select id="p-gender"><option value="ชาย">ชาย</option><option value="หญิง">หญิง</option><option value="เด็ก">เด็ก</option><option value="ทุกกลุ่ม">ทุกกลุ่ม</option></select></div>
+          <div class="field"><label for="p-category">ประเภท</label><select id="p-category"><option value="เสื้อผ้า">เสื้อผ้า</option><option value="กางเกง">กางเกง</option></select></div>
+          <div class="field"><label for="p-qty">จำนวนที่สั่งผลิต *</label><input id="p-qty" type="number" min="1" step="1" required value="1"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="p-order-date">วันที่รับออเดอร์</label><input id="p-order-date" type="date"></div>
+          <div class="field"><label for="p-due-date">กำหนดส่ง/เสร็จ *</label><input id="p-due-date" type="date" required></div>
+        </div>
+        <div class="field"><label for="p-note">หมายเหตุ</label><textarea id="p-note" placeholder="รายละเอียดเพิ่มเติม เช่น ลูกค้า, ผ้า, แบบพิมพ์"></textarea></div>
+        <div class="field">
+          <label>ขั้นตอนการผลิต</label>
+          <div class="editor-box">
+            <div class="editor-head"><span class="title">ขั้นตอน</span><div class="spacer"></div><button class="btn small" type="button" onclick="addStepRow()">+ เพิ่มขั้นตอน</button></div>
+            <div class="rows" id="step-rows"></div>
+            <div class="hint">กำหนดวันที่และสถานะของแต่ละขั้นตอน ขั้นตอนที่มีวันที่จะแสดงในปฏิทิน</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" type="button" onclick="closeProdModal()">ยกเลิก</button>
+        <button class="btn primary" type="submit">บันทึกออเดอร์</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STOCK_KEY = 'stock_apparel_v2';
+const PROD_KEY = 'stock_production_v1';
+const EDIT_KEY = 'stk_8f3b2c1a9d7e4f6a0b5c8d2e1f4a7b9c'; // เปลี่ยนเป็นรหัสที่เดายากของคุณก่อนใช้งานจริง
+const EDIT_SESSION = 'stock_edit_session_v1';
+const LOW_STOCK_THRESHOLD = 3;
+
+let items = [];
+let productions = [];
+let filterGender = 'all';
+let filterCategory = 'all';
+let editingStockId = null;
+let editingProdId = null;
+let toastTimer = null;
+let canEdit = false;
+let calDate = new Date();
+let selectedDate = toISODate(new Date());
+
+function uid() { return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+function toISODate(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const y = x.getFullYear();
+  const m = String(x.getMonth() + 1).padStart(2, '0');
+  const day = String(x.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function parseISODate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return null;
+  const [y,m,d] = s.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) ? dt : null;
+}
+function fmtDateTH(s) {
+  const d = parseISODate(s);
+  return d ? d.toLocaleDateString('th-TH', {dateStyle:'medium'}) : '-';
+}
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function checkEditAccess() {
+  const params = new URLSearchParams(location.search);
+  const key = params.get('edit');
+  if (key && key === EDIT_KEY) {
+    sessionStorage.setItem(EDIT_SESSION, '1');
+    params.delete('edit');
+    const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
+    history.replaceState(null, '', newUrl);
+  }
+  canEdit = sessionStorage.getItem(EDIT_SESSION) === '1';
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = canEdit ? 'inline-flex' : 'none');
+  document.getElementById('edit-badge').classList.toggle('show', canEdit);
+  const editUrl = location.origin === 'null' ? location.pathname + '?edit=' + EDIT_KEY : location.origin + location.pathname + '?edit=' + EDIT_KEY;
+  const notice = document.getElementById('edit-link-notice');
+  if (notice) {
+    notice.innerHTML = 'ลิงก์สำหรับแก้ไข (เก็บเป็นความลับ): <code id="edit-link-text"></code><div class="hint" style="margin-top:6px;color:#1e40af">คนที่มีลิงก์นี้เท่านั้นจะเข้าสู่โหมดแก้ไขในเบราว์เซอร์นี้ ควรเปลี่ยน <code>EDIT_KEY</code> ในไฟล์เป็นรหัสที่เดายากและอย่าแชร์ลิงก์. ระบบนี้เป็นการป้องกันระดับหน้าเว็บ (client-side) ไม่ใช่ล็อกอินหลังบ้าน; ถ้าต้องการความปลอดภัยสูงหรือข้อมูลร่วมกันข้ามเครื่องต้องมี backend.</div>';
+    notice.querySelector('#edit-link-text').textContent = editUrl;
+  }
+}
+function getEditLink() {
+  const base = location.href.split('?')[0].split('#')[0];
+  return base + '?edit=' + encodeURIComponent(EDIT_KEY);
+}
+async function copyEditLink() {
+  const link = getEditLink();
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast('คัดลอกลิงก์แก้ไขแล้ว');
+  } catch (e) {
+    prompt('คัดลอกลิงก์แก้ไขนี้:', link);
+  }
+}
+function exitEditMode() {
+  if (!confirm('ออกจากโหมดแก้ไขบนเบราว์เซอร์นี้?')) return;
+  sessionStorage.removeItem(EDIT_SESSION);
+  canEdit = false;
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+  document.getElementById('edit-badge').classList.remove('show');
+  navigate('stock');
+  showToast('ออกจากโหมดแก้ไขแล้ว');
+}
+
+function navigate(page) {
+  if (page === 'admin' && !canEdit) { showToast('หน้านี้สำหรับผู้มีลิงก์แก้ไขเท่านั้น'); page = 'stock'; }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + page) ? page : 'stock';
+  document.getElementById('page-' + target).classList.add('active');
+  ['stock','calendar','admin'].forEach(p => {
+    const btn = document.getElementById('nav-' + p);
+    if (btn) btn.classList.toggle('active', p === target);
+  });
+  if (target === 'calendar') renderCalendar();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// Storage
+function loadStock() {
+  try {
+    const raw = localStorage.getItem(STOCK_KEY);
+    const arr = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(arr)) return arr.map(normalizeStock).filter(Boolean);
+  } catch (e) {}
+  // migrate from v1
+  try {
+    const old = localStorage.getItem('stock_apparel_v1');
+    const arr = old ? JSON.parse(old) : null;
+    if (Array.isArray(arr) && arr.length) {
+      const migrated = arr.map(normalizeStock).filter(Boolean);
+      localStorage.setItem(STOCK_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  } catch (e) {}
+  return seedStock();
+}
+function saveStockData() { localStorage.setItem(STOCK_KEY, JSON.stringify(items)); }
+function normalizeStock(r) {
+  if (!r || typeof r !== 'object') return null;
+  const name = String(r.name || '').trim();
+  const color = String(r.color || '').trim();
+  const gender = ['ชาย','หญิง','เด็ก'].includes(r.gender) ? r.gender : 'ชาย';
+  const category = ['เสื้อผ้า','กางเกง'].includes(r.category) ? r.category : 'เสื้อผ้า';
+  const sizes = normalizeSizes(r.sizes);
+  if (!name) return null;
+  return { id: String(r.id || uid()), name, color, gender, category, sizes: sizes.length ? sizes : [{size:'Free Size', qty:0}], updatedAt: r.updatedAt || new Date().toISOString() };
+}
+function normalizeSizes(sizes) {
+  const out = []; const seen = new Map();
+  if (Array.isArray(sizes)) {
+    sizes.forEach(s => {
+      const name = String(s.size ?? s.name ?? '').trim();
+      const qty = Math.max(0, Math.floor(Number(s.qty ?? s.quantity ?? 0) || 0));
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (seen.has(key)) seen.get(key).qty += qty;
+      else { const obj = {size:name, qty}; seen.set(key, obj); out.push(obj); }
+    });
+  } else if (sizes && typeof sizes === 'object') {
+    Object.entries(sizes).forEach(([name, qty]) => {
+      const n = String(name).trim(); const q = Math.max(0, Math.floor(Number(qty) || 0));
+      if (!n) return; const key = n.toLowerCase();
+      if (seen.has(key)) seen.get(key).qty += q;
+      else { const obj = {size:n, qty:q}; seen.set(key, obj); out.push(obj); }
+    });
+  }
+  return out;
+}
+function seedStock() {
+  const seed = [
+    {id:uid(), name:'เสื้อยืดคอกลม', gender:'ชาย', category:'เสื้อผ้า', color:'ขาว', sizes:[{size:'S',qty:10},{size:'M',qty:15},{size:'L',qty:8},{size:'XL',qty:4}], updatedAt:new Date().toISOString()},
+    {id:uid(), name:'เสื้อยืดคอกลม', gender:'ชาย', category:'เสื้อผ้า', color:'ดำ', sizes:[{size:'S',qty:6},{size:'M',qty:12},{size:'L',qty:10},{size:'XL',qty:5}], updatedAt:new Date().toISOString()},
+    {id:uid(), name:'เสื้อเชิ้ตทำงาน', gender:'หญิง', category:'เสื้อผ้า', color:'ฟ้า', sizes:[{size:'S',qty:7},{size:'M',qty:9},{size:'L',qty:3}], updatedAt:new Date().toISOString()},
+    {id:uid(), name:'กางเกงยีนส์', gender:'ชาย', category:'กางเกง', color:'กรมท่า', sizes:[{size:'30',qty:5},{size:'32',qty:8},{size:'34',qty:6},{size:'36',qty:2}], updatedAt:new Date().toISOString()},
+    {id:uid(), name:'กางเกงขายาว', gender:'เด็ก', category:'กางเกง', color:'ดำ', sizes:[{size:'S',qty:4},{size:'M',qty:6},{size:'L',qty:0}], updatedAt:new Date().toISOString()}
+  ];
+  localStorage.setItem(STOCK_KEY, JSON.stringify(seed));
+  return seed;
+}
+
+function defaultSteps(orderDate, dueDate) {
+  const base = parseISODate(orderDate) || new Date();
+  const due = parseISODate(dueDate);
+  const names = ['รับออเดอร์','จัดหาวัตถุดิบ','ตัดผ้า','พิมพ์/สกรีน','เย็บประกอบ','ตรวจคุณภาพ','บรรจุแพ็ค','จัดส่ง/เสร็จสิ้น'];
+  return names.map((name, i) => {
+    let date = '';
+    if (due) {
+      const total = names.length - 1;
+      const t = total ? i / total : 0;
+      const d = new Date(base.getTime() + (due.getTime() - base.getTime()) * t);
+      date = toISODate(d);
+    } else if (i === 0) date = toISODate(base);
+    return { name, date, done: i === 0 };
+  });
+}
+
+function loadProductions() {
+  try {
+    const raw = localStorage.getItem(PROD_KEY);
+    const arr = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(arr)) return arr.map(normalizeProd).filter(Boolean);
+  } catch (e) {}
+  return seedProductions();
+}
+function saveProdData() { localStorage.setItem(PROD_KEY, JSON.stringify(productions)); }
+function normalizeProd(r) {
+  if (!r || typeof r !== 'object') return null;
+  const product = String(r.product || r.name || '').trim();
+  if (!product) return null;
+  const stepsRaw = Array.isArray(r.steps) ? r.steps : [];
+  const steps = stepsRaw.map(s => ({
+    name: String(s.name || '').trim() || 'ขั้นตอน',
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(s.date || '')) ? s.date : '',
+    done: !!s.done
+  })).filter(s => s.name);
+  const orderDate = /^\d{4}-\d{2}-\d{2}$/.test(String(r.orderDate || '')) ? r.orderDate : toISODate(new Date());
+  const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(r.dueDate || '')) ? r.dueDate : orderDate;
+  return {
+    id: String(r.id || uid()),
+    product,
+    color: String(r.color || '').trim(),
+    gender: ['ชาย','หญิง','เด็ก','ทุกกลุ่ม'].includes(r.gender) ? r.gender : 'ทุกกลุ่ม',
+    category: ['เสื้อผ้า','กางเกง'].includes(r.category) ? r.category : 'เสื้อผ้า',
+    quantity: Math.max(1, Math.floor(Number(r.quantity || r.qty || 1) || 1)),
+    orderDate,
+    dueDate,
+    note: String(r.note || '').trim(),
+    steps: steps.length ? steps : defaultSteps(orderDate, dueDate),
+    updatedAt: r.updatedAt || new Date().toISOString()
+  };
+}
+function seedProductions() {
+  const today = new Date();
+  const d = (offset) => { const x = new Date(today); x.setDate(x.getDate() + offset); return toISODate(x); };
+  const seed = [
+    normalizeProd({id:uid(), product:'เสื้อโปโลทีมชาย', color:'กรมท่า', gender:'ชาย', category:'เสื้อผ้า', quantity:50, orderDate:d(-10), dueDate:d(5), note:'ลูกค้าต้องการปักโลโก้หน้าอกซ้าย', steps:[
+      {name:'รับออเดอร์',date:d(-10),done:true},{name:'จัดหาวัตถุดิบ',date:d(-8),done:true},{name:'ตัดผ้า',date:d(-5),done:true},{name:'ปักโลโก้',date:d(-2),done:false},{name:'เย็บประกอบ',date:d(1),done:false},{name:'ตรวจคุณภาพ',date:d(3),done:false},{name:'จัดส่ง',date:d(5),done:false}
+    ]}),
+    normalizeProd({id:uid(), product:'กางเกงขายาวเด็ก', color:'ดำ', gender:'เด็ก', category:'กางเกง', quantity:30, orderDate:d(-3), dueDate:d(12), note:'ไซส์ S/M/L', steps:defaultSteps(d(-3), d(12))}),
+  ];
+  localStorage.setItem(PROD_KEY, JSON.stringify(seed));
+  return seed;
+}
+
+// Stock rendering
+function itemTotal(item) { return item.sizes.reduce((s, x) => s + (Number(x.qty) || 0), 0); }
+function sizeStatus(qty) { qty = Number(qty) || 0; if (qty <= 0) return {key:'out',label:'หมด'}; if (qty <= LOW_STOCK_THRESHOLD) return {key:'low',label:'ใกล้หมด'}; return {key:'ok',label:'มีของ'}; }
+function genderClass(g) { return g === 'ชาย' ? 'gender-men' : g === 'หญิง' ? 'gender-women' : 'gender-kids'; }
+function categoryIcon(cat) { return cat === 'กางเกง' ? '👖' : '👕'; }
+
+function setGender(g) { filterGender = g; document.querySelectorAll('[data-gender]').forEach(b => b.classList.toggle('active', b.dataset.gender === g)); render(); }
+function setCategory(c) { filterCategory = c; document.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('active', b.dataset.cat === c)); render(); }
+function getFiltered() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  return items.filter(it => {
+    if (filterGender !== 'all' && it.gender !== filterGender) return false;
+    if (filterCategory !== 'all' && it.category !== filterCategory) return false;
+    if (!q) return true;
+    return [it.name, it.color, it.gender, it.category, ...it.sizes.map(s => s.size)].join(' ').toLowerCase().includes(q);
+  });
+}
+
+function render() {
+  renderStats();
+  renderStock();
+  renderAdminStock();
+  renderAdminProd();
+  document.getElementById('last-updated').textContent = new Date().toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
+}
+function renderStats() {
+  const total = items.reduce((s, it) => s + itemTotal(it), 0);
+  const shirts = items.filter(i => i.category === 'เสื้อผ้า').reduce((s, it) => s + itemTotal(it), 0);
+  const pants = items.filter(i => i.category === 'กางเกง').reduce((s, it) => s + itemTotal(it), 0);
+  let alertCount = 0;
+  items.forEach(it => it.sizes.forEach(s => { const k = sizeStatus(s.qty).key; if (k === 'low' || k === 'out') alertCount++; }));
+  document.getElementById('stat-items').textContent = items.length;
+  document.getElementById('stat-total').textContent = total.toLocaleString('th-TH');
+  document.getElementById('stat-shirts').textContent = shirts.toLocaleString('th-TH');
+  document.getElementById('stat-pants').textContent = pants.toLocaleString('th-TH');
+  document.getElementById('stat-alert').textContent = alertCount.toLocaleString('th-TH');
+}
+function renderStock() {
+  const container = document.getElementById('stock-content');
+  const filtered = getFiltered();
+  container.innerHTML = '';
+  const groups = [{gender:'ชาย',label:'กลุ่มชาย'},{gender:'หญิง',label:'กลุ่มหญิง'},{gender:'เด็ก',label:'กลุ่มเด็ก'}];
+  let shown = 0;
+  groups.forEach(g => {
+    const groupItems = filtered.filter(it => it.gender === g.gender);
+    if (!groupItems.length) return;
+    shown += groupItems.length;
+    const title = document.createElement('div');
+    title.className = 'section-title';
+    const groupTotal = groupItems.reduce((s, it) => s + itemTotal(it), 0);
+    title.textContent = `${g.label} — ${groupItems.length} รายการ / รวม ${groupTotal.toLocaleString('th-TH')} ชิ้น`;
+    container.appendChild(title);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    groupItems.slice().sort((a,b) => a.category.localeCompare(b.category,'th') || a.name.localeCompare(b.name,'th') || a.color.localeCompare(b.color,'th')).forEach(it => grid.appendChild(renderCard(it)));
+    container.appendChild(grid);
+  });
+  if (!shown) {
+    container.innerHTML = '<div class="grid"><div class="empty"><strong>ไม่พบสินค้า</strong>ลองเปลี่ยนตัวกรองหรือคำค้นหา</div></div>';
+  }
+  const visibleTotal = filtered.reduce((s, it) => s + itemTotal(it), 0);
+  const allTotal = items.reduce((s, it) => s + itemTotal(it), 0);
+  document.getElementById('summary-bar').innerHTML = `แสดง <strong>${filtered.length}</strong> รายการ | จำนวนในหน้าที่กรอง <strong>${visibleTotal.toLocaleString('th-TH')}</strong> ชิ้น | ยอดรวมทั้งหมดในระบบ <strong>${allTotal.toLocaleString('th-TH')}</strong> ชิ้น`;
+}
+function renderCard(it) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  const total = itemTotal(it);
+  const head = document.createElement('div');
+  head.className = 'card-head';
+  head.innerHTML = `<div class="card-icon">${categoryIcon(it.category)}</div><div class="card-title"><h3></h3><div class="tags"><span class="tag ${genderClass(it.gender)}"></span><span class="tag cat"></span><span class="tag color"></span></div></div><div class="card-total"><div class="num">${total.toLocaleString('th-TH')}</div><div class="lbl">ชิ้นรวม</div></div>`;
+  head.querySelector('h3').textContent = it.name;
+  const tags = head.querySelectorAll('.tag');
+  tags[0].textContent = it.gender; tags[1].textContent = it.category; tags[2].textContent = 'สี ' + it.color;
+  card.appendChild(head);
+  const body = document.createElement('div'); body.className = 'card-body';
+  const table = document.createElement('table'); table.className = 'size-table';
+  table.innerHTML = '<thead><tr><th>ไซส์</th><th style="text-align:right">จำนวน</th><th style="text-align:right">สถานะ</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  it.sizes.forEach(s => {
+    const st = sizeStatus(s.qty);
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.textContent = s.size;
+    const td2 = document.createElement('td'); td2.className = 'qty'; td2.textContent = Number(s.qty||0).toLocaleString('th-TH');
+    const td3 = document.createElement('td'); td3.className = 'status'; td3.innerHTML = `<span class="badge ${st.key}">${st.label}</span>`;
+    tr.append(td1,td2,td3); tbody.appendChild(tr);
+  });
+  table.appendChild(tbody); body.appendChild(table); card.appendChild(body);
+  const foot = document.createElement('div'); foot.className = 'card-foot';
+  const low = it.sizes.filter(s => sizeStatus(s.qty).key === 'low').length;
+  const out = it.sizes.filter(s => sizeStatus(s.qty).key === 'out').length;
+  foot.innerHTML = `<span>${it.sizes.length} ไซส์</span><span>${out ? 'หมด ' + out + ' ไซส์' : ''}${out && low ? ' / ' : ''}${low ? 'ใกล้หมด ' + low + ' ไซส์' : (!out ? 'สต็อกปกติ' : '')}</span>`;
+  card.appendChild(foot);
+  return card;
+}
+
+// Admin stock
+function renderAdminStock() {
+  const tbody = document.getElementById('admin-stock-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  if (!items.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px">ยังไม่มีสินค้า</td></tr>';
+    return;
+  }
+  items.slice().sort((a,b)=>a.gender.localeCompare(b.gender,'th')||a.category.localeCompare(b.category,'th')||a.name.localeCompare(b.name,'th')).forEach(it => {
+    const tr = document.createElement('tr');
+    const tdName = document.createElement('td');
+    tdName.innerHTML = '<div style="font-weight:700"></div><div style="color:#64748b;font-size:.76rem"></div>';
+    tdName.children[0].textContent = it.name;
+    tdName.children[1].textContent = 'อัปเดต: ' + fmtDateTime(it.updatedAt);
+    tr.appendChild(tdName);
+    const tdG = document.createElement('td'); tdG.innerHTML = `<span class="tag ${genderClass(it.gender)}">${escapeHtml(it.gender)}</span>`; tr.appendChild(tdG);
+    const tdC = document.createElement('td'); tdC.textContent = it.category; tr.appendChild(tdC);
+    const tdColor = document.createElement('td'); tdColor.textContent = it.color; tr.appendChild(tdColor);
+    const tdSizes = document.createElement('td'); const chips = document.createElement('div'); chips.className='size-chips';
+    it.sizes.forEach(s => { const c=document.createElement('span'); c.className='size-chip'+(Number(s.qty)===0?' zero':''); c.textContent=s.size+': '+s.qty; chips.appendChild(c); });
+    tdSizes.appendChild(chips); tr.appendChild(tdSizes);
+    const tdT = document.createElement('td'); tdT.style.fontWeight='800'; tdT.textContent=itemTotal(it).toLocaleString('th-TH'); tr.appendChild(tdT);
+    const tdA = document.createElement('td'); tdA.innerHTML = `<div class="actions"><button class="btn small" data-act="edit">แก้ไข</button><button class="btn small danger" data-act="del">ลบ</button></div>`;
+    tdA.querySelector('[data-act="edit"]').onclick = () => openStockModal(it.id);
+    tdA.querySelector('[data-act="del"]').onclick = () => deleteStock(it.id);
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
+function fmtDateTime(v) { const d=new Date(v); return isNaN(d.getTime())?'-':d.toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}); }
+
+// Stock modal
+function openStockModal(id) {
+  if (!canEdit) return;
+  editingStockId = id || null;
+  document.getElementById('stock-modal-title').textContent = editingStockId ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า';
+  document.getElementById('s-name').value=''; document.getElementById('s-color').value='';
+  document.getElementById('s-gender').value='ชาย'; document.getElementById('s-category').value='เสื้อผ้า';
+  document.getElementById('size-rows').innerHTML='';
+  if (editingStockId) {
+    const it = items.find(x => x.id === editingStockId);
+    if (it) {
+      document.getElementById('s-name').value=it.name; document.getElementById('s-color').value=it.color;
+      document.getElementById('s-gender').value=it.gender; document.getElementById('s-category').value=it.category;
+      it.sizes.forEach(s => addSizeRow(s.size, s.qty));
+    }
+  }
+  if (!document.getElementById('size-rows').children.length) { ['S','M','L','XL'].forEach(s=>addSizeRow(s,0)); }
+  document.getElementById('stock-mask').classList.add('show');
+  setTimeout(()=>document.getElementById('s-name').focus(),60);
+}
+function closeStockModal() { document.getElementById('stock-mask').classList.remove('show'); editingStockId=null; }
+function addSizeRow(size='', qty=0) {
+  const container = document.getElementById('size-rows');
+  const row = document.createElement('div'); row.className='size-row';
+  const si = document.createElement('input'); si.type='text'; si.placeholder='ไซส์ เช่น S, M, 32'; si.value=size; si.maxLength=30;
+  const qi = document.createElement('input'); qi.type='number'; qi.min='0'; qi.step='1'; qi.placeholder='จำนวน'; qi.value=Number(qty)||0;
+  const del = document.createElement('button'); del.type='button'; del.className='icon-btn'; del.textContent='×'; del.title='ลบไซส์นี้';
+  del.onclick = () => { row.remove(); if (!container.children.length) addSizeRow('',0); };
+  row.append(si,qi,del); container.appendChild(row);
+}
+function addPresetSizes(list) {
+  const container = document.getElementById('size-rows');
+  const existing = new Set(Array.from(container.querySelectorAll('.size-row')).map(r => r.querySelector('input').value.trim().toLowerCase()).filter(Boolean));
+  list.forEach(s => { if (!existing.has(s.toLowerCase())) addSizeRow(s,0); });
+}
+function collectSizes() {
+  const map = new Map(); const out = [];
+  document.querySelectorAll('#size-rows .size-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const size = inputs[0].value.trim();
+    const qty = Math.max(0, Math.floor(Number(inputs[1].value) || 0));
+    if (!size) return;
+    const key = size.toLowerCase();
+    if (map.has(key)) map.get(key).qty += qty;
+    else { const obj = {size, qty}; map.set(key, obj); out.push(obj); }
+  });
+  return out;
+}
+function saveStock(e) {
+  e.preventDefault();
+  if (!canEdit) return;
+  const name = document.getElementById('s-name').value.trim();
+  const color = document.getElementById('s-color').value.trim();
+  const gender = document.getElementById('s-gender').value;
+  const category = document.getElementById('s-category').value;
+  const sizes = collectSizes();
+  if (!name) return showToast('กรุณากรอกชื่อสินค้า');
+  if (!color) return showToast('กรุณากรอกสี');
+  if (!sizes.length) return showToast('กรุณาเพิ่มไซส์อย่างน้อย 1 รายการ');
+  const payload = {name, color, gender, category, sizes, updatedAt: new Date().toISOString()};
+  if (editingStockId) {
+    const idx = items.findIndex(x => x.id === editingStockId);
+    if (idx >= 0) items[idx] = {...items[idx], ...payload};
+    showToast('อัปเดตสินค้าแล้ว');
+  } else {
+    items.push({id: uid(), ...payload});
+    showToast('เพิ่มสินค้าแล้ว');
+  }
+  saveStockData(); closeStockModal(); render();
+}
+function deleteStock(id) {
+  if (!canEdit) return;
+  const it = items.find(x => x.id === id);
+  if (!it || !confirm(`ลบสินค้า "${it.name}" สี ${it.color}?`)) return;
+  items = items.filter(x => x.id !== id);
+  saveStockData(); render(); showToast('ลบสินค้าแล้ว');
+}
+
+// Production
+function prodProgress(p) {
+  const total = p.steps.length || 1;
+  const done = p.steps.filter(s => s.done).length;
+  return {done, total, pct: Math.round((done/total)*100)};
+}
+function prodStatus(p) {
+  const pr = prodProgress(p);
+  if (pr.done === pr.total) return {key:'done', label:'เสร็จสิ้น', class:'done'};
+  const today = toISODate(new Date());
+  if (p.dueDate && p.dueDate < today) return {key:'late', label:'เลยกำหนด', class:'out'};
+  return {key:'active', label:'กำลังผลิต', class:'info'};
+}
+function renderAdminProd() {
+  const tbody = document.getElementById('admin-prod-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  if (!productions.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px">ยังไม่มีออเดอร์ผลิต</td></tr>';
+    return;
+  }
+  productions.slice().sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||'')).forEach(p => {
+    const pr = prodProgress(p); const st = prodStatus(p);
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    td1.innerHTML = '<div style="font-weight:700"></div><div style="color:#64748b;font-size:.76rem"></div>';
+    td1.children[0].textContent = p.product + (p.color ? ' ('+p.color+')' : '');
+    td1.children[1].textContent = p.note || 'ไม่มีหมายเหตุ';
+    tr.appendChild(td1);
+    const td2 = document.createElement('td'); td2.textContent = p.gender + ' / ' + p.category; tr.appendChild(td2);
+    const td3 = document.createElement('td'); td3.textContent = p.quantity.toLocaleString('th-TH') + ' ชิ้น'; tr.appendChild(td3);
+    const td4 = document.createElement('td'); td4.textContent = fmtDateTH(p.dueDate); tr.appendChild(td4);
+    const td5 = document.createElement('td');
+    td5.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:120px;flex:0 0 120px"><span style="width:${pr.pct}%"></span></div><span class="badge ${st.class}">${st.label}</span></div><div style="color:#64748b;font-size:.74rem;margin-top:4px">${pr.done}/${pr.total} ขั้นตอน (${pr.pct}%)</div>`;
+    tr.appendChild(td5);
+    const td6 = document.createElement('td');
+    td6.innerHTML = `<div class="actions"><button class="btn small" data-act="edit">แก้ไข</button><button class="btn small danger" data-act="del">ลบ</button></div>`;
+    td6.querySelector('[data-act="edit"]').onclick = () => openProdModal(p.id);
+    td6.querySelector('[data-act="del"]').onclick = () => deleteProd(p.id);
+    tr.appendChild(td6);
+    tbody.appendChild(tr);
+  });
+}
+
+function openProdModal(id) {
+  if (!canEdit) return;
+  editingProdId = id || null;
+  document.getElementById('prod-modal-title').textContent = editingProdId ? 'แก้ไขออเดอร์ผลิต' : 'เพิ่มออเดอร์ผลิต';
+  document.getElementById('p-product').value=''; document.getElementById('p-color').value=''; document.getElementById('p-gender').value='ชาย';
+  document.getElementById('p-category').value='เสื้อผ้า'; document.getElementById('p-qty').value='1';
+  document.getElementById('p-order-date').value=toISODate(new Date()); document.getElementById('p-due-date').value='';
+  document.getElementById('p-note').value=''; document.getElementById('step-rows').innerHTML='';
+  if (editingProdId) {
+    const p = productions.find(x => x.id === editingProdId);
+    if (p) {
+      document.getElementById('p-product').value=p.product; document.getElementById('p-color').value=p.color;
+      document.getElementById('p-gender').value=p.gender; document.getElementById('p-category').value=p.category;
+      document.getElementById('p-qty').value=p.quantity; document.getElementById('p-order-date').value=p.orderDate;
+      document.getElementById('p-due-date').value=p.dueDate; document.getElementById('p-note').value=p.note;
+      p.steps.forEach(s => addStepRow(s.name, s.date, s.done));
+    }
+  }
+  if (!document.getElementById('step-rows').children.length) defaultSteps(document.getElementById('p-order-date').value, '').forEach(s => addStepRow(s.name, s.date, s.done));
+  document.getElementById('prod-mask').classList.add('show');
+  setTimeout(()=>document.getElementById('p-product').focus(),60);
+}
+function closeProdModal() { document.getElementById('prod-mask').classList.remove('show'); editingProdId=null; }
+function addStepRow(name='', date='', done=false) {
+  const container = document.getElementById('step-rows');
+  const row = document.createElement('div'); row.className='step-row';
+  const ni = document.createElement('input'); ni.type='text'; ni.className='step-name'; ni.placeholder='ชื่อขั้นตอน'; ni.value=name; ni.maxLength=60;
+  const di = document.createElement('input'); di.type='date'; di.className='step-date'; di.value=date || '';
+  const si = document.createElement('select'); si.className='step-done';
+  si.innerHTML = '<option value="0">ยังไม่เสร็จ</option><option value="1">เสร็จแล้ว</option>';
+  si.value = done ? '1' : '0';
+  const del = document.createElement('button'); del.type='button'; del.className='icon-btn'; del.textContent='×'; del.title='ลบขั้นตอน';
+  del.onclick = () => { row.remove(); if (!container.children.length) addStepRow('', '', false); };
+  row.append(ni,di,si,del); container.appendChild(row);
+}
+function collectSteps() {
+  const out = [];
+  document.querySelectorAll('#step-rows .step-row').forEach(row => {
+    const name = row.querySelector('.step-name').value.trim();
+    const date = row.querySelector('.step-date').value;
+    const done = row.querySelector('.step-done').value === '1';
+    if (!name) return;
+    out.push({name, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '', done});
+  });
+  return out;
+}
+function saveProd(e) {
+  e.preventDefault();
+  if (!canEdit) return;
+  const product = document.getElementById('p-product').value.trim();
+  const dueDate = document.getElementById('p-due-date').value;
+  if (!product) return showToast('กรุณากรอกชื่อสินค้า/แบบ');
+  if (!dueDate) return showToast('กรุณาระบุกำหนดส่ง');
+  const steps = collectSteps();
+  if (!steps.length) return showToast('กรุณาเพิ่มขั้นตอนอย่างน้อย 1 รายการ');
+  const payload = {
+    product,
+    color: document.getElementById('p-color').value.trim(),
+    gender: document.getElementById('p-gender').value,
+    category: document.getElementById('p-category').value,
+    quantity: Math.max(1, Math.floor(Number(document.getElementById('p-qty').value)||1)),
+    orderDate: document.getElementById('p-order-date').value || toISODate(new Date()),
+    dueDate,
+    note: document.getElementById('p-note').value.trim(),
+    steps,
+    updatedAt: new Date().toISOString()
+  };
+  if (editingProdId) {
+    const idx = productions.findIndex(x => x.id === editingProdId);
+    if (idx >= 0) productions[idx] = {...productions[idx], ...payload};
+    showToast('อัปเดตออเดอร์ผลิตแล้ว');
+  } else {
+    productions.push({id: uid(), ...payload});
+    showToast('เพิ่มออเดอร์ผลิตแล้ว');
+  }
+  saveProdData(); closeProdModal(); render(); renderCalendar();
+}
+function deleteProd(id) {
+  if (!canEdit) return;
+  const p = productions.find(x => x.id === id);
+  if (!p || !confirm(`ลบออเดอร์ผลิต "${p.product}"?`)) return;
+  productions = productions.filter(x => x.id !== id);
+  saveProdData(); render(); renderCalendar(); showToast('ลบออเดอร์แล้ว');
+}
+
+// Calendar
+function changeMonth(delta) { calDate = new Date(calDate.getFullYear(), calDate.getMonth() + delta, 1); renderCalendar(); }
+function goToday() { calDate = new Date(); selectedDate = toISODate(new Date()); renderCalendar(); }
+function eventsForDate(iso) {
+  const events = [];
+  productions.forEach(p => {
+    p.steps.forEach((s, idx) => {
+      if (s.date === iso) events.push({type:'step', prod:p, step:s, stepIndex:idx});
+    });
+    if (p.dueDate === iso) events.push({type:'due', prod:p});
+  });
+  return events;
+}
+function renderCalendar() {
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const first = new Date(year, month, 1);
+  const last = new Date(year, month + 1, 0);
+  const startDay = first.getDay(); // 0 Sun
+  const daysInMonth = last.getDate();
+  const prevLast = new Date(year, month, 0).getDate();
+  const monthName = first.toLocaleDateString('th-TH', {month:'long', year:'numeric'});
+  document.getElementById('cal-month-label').textContent = monthName;
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+  ['อา','จ','อ','พ','พฤ','ศ','ส'].forEach(d => {
+    const el = document.createElement('div'); el.className='cal-dow'; el.textContent=d; grid.appendChild(el);
+  });
+
+  const totalCells = 42;
+  for (let i=0; i<totalCells; i++) {
+    const dayNum = i - startDay + 1;
+    let cellDate; let other = false;
+    if (dayNum < 1) { cellDate = new Date(year, month - 1, prevLast + dayNum); other = true; }
+    else if (dayNum > daysInMonth) { cellDate = new Date(year, month + 1, dayNum - daysInMonth); other = true; }
+    else { cellDate = new Date(year, month, dayNum); }
+    const iso = toISODate(cellDate);
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cal-cell' + (other ? ' other' : '') + (iso === toISODate(new Date()) ? ' today' : '') + (iso === selectedDate ? ' selected' : '');
+    const num = document.createElement('div'); num.className='cal-daynum'; num.textContent = cellDate.getDate();
+    cell.appendChild(num);
+    const ev = eventsForDate(iso);
+    if (ev.length) {
+      const dots = document.createElement('div'); dots.className='cal-dots';
+      const uniq = [];
+      ev.forEach(e => {
+        let cls = 'cal-dot';
+        if (e.type === 'due') {
+          const st = prodStatus(e.prod); if (st.key === 'late' && st.key !== 'done') cls += ' late';
+          else if (st.key === 'done') cls += ' done';
+        } else {
+          if (e.step.done) cls += ' done';
+        }
+        uniq.push(cls);
+      });
+      uniq.slice(0,4).forEach(cls => { const d=document.createElement('span'); d.className=cls; dots.appendChild(d); });
+      if (uniq.length > 4) { const m=document.createElement('span'); m.className='cal-more'; m.textContent='+'+(uniq.length-4); dots.appendChild(m); }
+      cell.appendChild(dots);
+    }
+    cell.onclick = () => { selectedDate = iso; renderCalendar(); };
+    grid.appendChild(cell);
+  }
+  renderDayDetail();
+}
+
+function renderDayDetail() {
+  const d = parseISODate(selectedDate);
+  document.getElementById('day-title').textContent = d ? d.toLocaleDateString('th-TH', {weekday:'long', dateStyle:'long'}) : 'รายละเอียดวันที่เลือก';
+  const events = eventsForDate(selectedDate);
+  const relatedProdIds = new Set(events.map(e => e.prod.id));
+  // also include productions active around this date (between order and due)
+  productions.forEach(p => {
+    if (p.orderDate <= selectedDate && p.dueDate >= selectedDate) relatedProdIds.add(p.id);
+  });
+  const prods = productions.filter(p => relatedProdIds.has(p.id)).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
+  document.getElementById('day-sub').textContent = prods.length ? `มี ${prods.length} ออเดอร์ที่เกี่ยวข้องกับวันนี้` : 'ไม่มีออเดอร์ในวันนี้';
+  const list = document.getElementById('day-list');
+  list.innerHTML = '';
+  if (!prods.length) {
+    list.innerHTML = '<div class="empty" style="padding:24px"><strong>ไม่มีรายการผลิต</strong>เลือกวันที่มีจุดสี หรือเพิ่มออเดอร์ผลิตในหน้าจัดการข้อมูล</div>';
+    return;
+  }
+  prods.forEach(p => {
+    const pr = prodProgress(p); const st = prodStatus(p);
+    const card = document.createElement('div'); card.className='prod-card';
+    const h = document.createElement('h4'); h.textContent = p.product + (p.color ? ` (สี${p.color})` : ''); card.appendChild(h);
+    const meta = document.createElement('div'); meta.className='prod-meta';
+    [p.gender, p.category, p.quantity.toLocaleString('th-TH')+' ชิ้น', 'ส่ง '+fmtDateTH(p.dueDate)].forEach(t => { const s=document.createElement('span'); s.textContent=t; meta.appendChild(s); });
+    const badge = document.createElement('span'); badge.className='badge '+st.class; badge.textContent=st.label; meta.appendChild(badge);
+    card.appendChild(meta);
+    if (p.note) { const note=document.createElement('div'); note.style.fontSize='.78rem'; note.style.color='#475569'; note.style.marginBottom='8px'; note.textContent='หมายเหตุ: '+p.note; card.appendChild(note); }
+    const prog = document.createElement('div'); prog.className='progress'; prog.innerHTML=`<span style="width:${pr.pct}%"></span>`; card.appendChild(prog);
+    const pct = document.createElement('div'); pct.style.fontSize='.74rem'; pct.style.color='#64748b'; pct.style.marginBottom='8px'; pct.textContent=`ความคืบหน้า ${pr.done}/${pr.total} ขั้นตอน (${pr.pct}%)`; card.appendChild(pct);
+    const ul = document.createElement('ul'); ul.className='step-list';
+    p.steps.forEach((s, idx) => {
+      const li = document.createElement('li'); li.className='step-item';
+      const active = !s.done && p.steps.slice(0, idx).every(x => x.done);
+      const mark = document.createElement('div'); mark.className='step-mark ' + (s.done ? 'done' : active ? 'active' : 'todo'); mark.textContent = s.done ? '✓' : (idx+1);
+      const info = document.createElement('div'); info.className='step-info';
+      const name = document.createElement('div'); name.className='name'; name.textContent = s.name;
+      const date = document.createElement('div'); date.className='date'; date.textContent = s.date ? fmtDateTH(s.date) : 'ยังไม่กำหนดวันที่';
+      if (s.date === selectedDate) { date.textContent += ' (วันนี้)'; date.style.color = '#1d4ed8'; date.style.fontWeight = '700'; }
+      info.append(name,date); li.append(mark,info); ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    list.appendChild(card);
+  });
+}
+
+// Import / Export
+function importAll(e) {
+  if (!canEdit) return;
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const raw = JSON.parse(String(reader.result || ''));
+      const stockRaw = Array.isArray(raw) ? raw : (Array.isArray(raw.stock) ? raw.stock : null);
+      const prodRaw = Array.isArray(raw) ? [] : (Array.isArray(raw.productions) ? raw.productions : []);
+      if (!stockRaw) throw new Error('ไม่พบข้อมูล stock ในไฟล์');
+      if (!confirm('นำเข้าข้อมูลนี้และแทนที่ข้อมูลปัจจุบันในเครื่องนี้ใช่ไหม?')) return;
+      items = stockRaw.map(normalizeStock).filter(Boolean);
+      productions = prodRaw.map(normalizeProd).filter(Boolean);
+      saveStockData();
+      saveProdData();
+      render();
+      renderCalendar();
+      showToast('นำเข้าข้อมูลแล้ว');
+    } catch (err) {
+      console.error(err);
+      showToast('นำเข้าไม่สำเร็จ: ' + (err.message || 'ไฟล์ไม่ถูกต้อง'));
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+function exportAll() {
+  const data = { exportedAt: new Date().toISOString(), version: 2, stock: items, productions };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='stock-production-export.json';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  showToast('ส่งออกข้อมูลแล้ว');
+}
+
+function init() {
+  checkEditAccess();
+  items = loadStock();
+  productions = loadProductions();
+  selectedDate = toISODate(new Date());
+  render();
+  renderCalendar();
+  // If hash indicates calendar
+  if (location.hash === '#calendar') navigate('calendar');
+}
+init();
+</script>
+</body>
+</html>
