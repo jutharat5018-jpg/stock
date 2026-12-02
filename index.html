@@ -484,6 +484,7 @@ const PROD_KEY = 'stock_production_v1';
 const LOW_STOCK_THRESHOLD = 3;
 
 // === Firebase project config ===
+const ADMIN_UID = 'eAv3fM3NhIUwzt9TZNyOQFW6mOm1'; // บัญชีผู้จัดการคนเดียว
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCYUyqqwJM3UaxzOczBEv2OeJdAqBjxfKw",
   authDomain: "stock-clothing-deaba.firebaseapp.com",
@@ -557,8 +558,9 @@ function setSyncChip(text, loading) {
   el.classList.toggle('loading', !!loading);
 }
 function updateAuthUI() {
-  const logged = !!currentUser;
+  const logged = !!currentUser && currentUser.uid === ADMIN_UID;
   canEdit = logged;
+  if (logged) closeLoginModal();
   document.querySelectorAll('.admin-only').forEach(el => el.style.display = logged ? 'inline-flex' : 'none');
   document.getElementById('edit-badge').classList.toggle('show', logged);
   const loginBtn = document.getElementById('nav-login');
@@ -600,6 +602,13 @@ async function doLogin(e) {
   btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ…';
   try {
     await auth.signInWithEmailAndPassword(email, password);
+    if (auth.currentUser && auth.currentUser.uid !== ADMIN_UID) {
+      await auth.signOut();
+      loginError('บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูล');
+      return;
+    }
+    currentUser = auth.currentUser || null;
+    updateAuthUI();
     document.getElementById('login-password').value = '';
     closeLoginModal();
     showToast('เข้าสู่ระบบแล้ว');
@@ -1498,6 +1507,11 @@ function initFirebase() {
   }
   setSyncChip('ข้อมูลกลาง • กำลังโหลด…', true);
   auth.onAuthStateChanged(user => {
+    if (user && user.uid !== ADMIN_UID) {
+      auth.signOut();
+      showToast('บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูล');
+      return;
+    }
     currentUser = user || null;
     updateAuthUI();
     if (user) maybeSeedCloud();
